@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SDG Budget Council</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root{
+    --ink:#101a2b;
+    --ink-2:#16223a;
+    --paper:#f4efe3;
+    --gold:#c99a4c;
+    --gold-dim:#8a7245;
+    --text-dim:#a9b2c3;
+
+    --sdg-education:#c5192d;
+    --sdg-health:#4c9f38;
+    --sdg-climate:#3f7e44;
+    --sdg-economy:#a21942;
+    --sdg-water:#26bde2;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Inter', sans-serif;
+    line-height:1.5;
+  }
+  h1,h2,h3{
+    font-family:'Source Serif 4', serif;
+    font-weight:600;
+    margin:0 0 .4em 0;
+  }
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+
+  .wrap{ max-width:960px; margin:0 auto; padding:48px 24px 96px; }
+
+  /* ---- Auth screen ---- */
+  #auth-screen{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:24px;
+  }
+  .auth-card{
+    background:var(--ink-2); border:1px solid rgba(244,239,227,0.08);
+    padding:36px; width:100%; max-width:380px; border-radius:2px;
+  }
+  .auth-card .eyebrow{
+    color:var(--gold); letter-spacing:.14em; font-size:.72rem; text-transform:uppercase;
+  }
+  .auth-card h1{ font-size:1.6rem; margin-bottom:6px; }
+  .auth-card p.sub{ color:var(--text-dim); font-size:.85rem; margin-bottom:24px; }
+  .auth-tabs{ display:flex; gap:0; margin-bottom:22px; border-bottom:1px solid rgba(244,239,227,0.1); }
+  .auth-tab{
+    flex:1; text-align:center; padding:10px 0; cursor:pointer; color:var(--text-dim);
+    font-size:.85rem; border-bottom:2px solid transparent;
+  }
+  .auth-tab.active{ color:var(--paper); border-bottom-color:var(--gold); }
+  .auth-form{ display:none; }
+  .auth-form.active{ display:block; }
+
+  .field{ margin-bottom:18px; }
+  .field label{ display:block; font-size:.78rem; color:var(--text-dim); margin-bottom:6px; }
+  .field input, .field textarea{
+    width:100%; background:var(--ink); border:1px solid rgba(244,239,227,0.14);
+    color:var(--paper); padding:10px 12px; font-family:'Inter',sans-serif; font-size:.92rem;
+    border-radius:2px;
+  }
+  .field input:focus, .field textarea:focus{ outline:none; border-color:var(--gold); }
+  .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+
+  button.primary{
+    background:var(--gold); color:var(--ink); border:none;
+    padding:12px 22px; font-family:'Inter',sans-serif; font-weight:600; font-size:.9rem;
+    cursor:pointer; border-radius:2px; letter-spacing:.02em; width:100%;
+  }
+  button.primary:hover{ background:#dcae63; }
+  button.primary:disabled{ background:var(--gold-dim); cursor:not-allowed; }
+
+  button.secondary{
+    background:transparent; color:var(--gold); border:1px solid var(--gold-dim);
+    padding:9px 16px; font-size:.82rem; cursor:pointer; border-radius:2px;
+  }
+  button.secondary:hover{ border-color:var(--gold); }
+
+  .error-box{
+    display:none; background:rgba(197,25,45,0.12); border:1px solid rgba(197,25,45,0.4);
+    color:#f3b9c0; padding:12px 14px; border-radius:2px; font-size:.82rem; margin-top:14px;
+  }
+  .error-box.active{ display:block; }
+
+  #app-screen{ display:none; }
+  #app-screen.active{ display:block; }
+
+  header.top{
+    display:flex; justify-content:space-between; align-items:baseline;
+    border-bottom:1px solid rgba(244,239,227,0.15);
+    padding-bottom:20px; margin-bottom:36px;
+  }
+  header.top .eyebrow{
+    color:var(--gold); letter-spacing:.14em; font-size:.72rem; text-transform:uppercase;
+  }
+  header.top h1{ font-size:1.9rem; }
+  header.top .who{ text-align:right; font-size:.85rem; }
+  header.top .who .name{ font-family:'IBM Plex Mono',monospace; color:var(--gold); }
+  header.top .who button{ margin-top:8px; }
+
+  .panel{
+    background:var(--ink-2);
+    border:1px solid rgba(244,239,227,0.08);
+    border-radius:2px;
+    padding:28px;
+    margin-bottom:28px;
+  }
+
+  #problems-list{ margin-bottom:10px; }
+  .problem-tag{
+    display:inline-flex; align-items:center; gap:8px;
+    background:var(--ink); border:1px solid rgba(244,239,227,0.14);
+    padding:6px 10px; border-radius:2px; font-size:.82rem; margin:0 8px 8px 0;
+  }
+  .problem-tag button{
+    background:none; border:none; color:var(--text-dim); cursor:pointer; font-size:.9rem; padding:0;
+  }
+  .add-problem-row{ display:flex; gap:8px; }
+  .add-problem-row input{ flex:1; }
+
+  .status{
+    display:none; align-items:center; gap:10px; margin-top:16px;
+    color:var(--text-dim); font-size:.85rem;
+  }
+  .status.active{ display:flex; }
+  .spinner{
+    width:14px; height:14px; border-radius:50%;
+    border:2px solid rgba(201,154,76,0.25); border-top-color:var(--gold);
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  #results{ display:none; }
+  #results.active{ display:block; }
+
+  .ledger-bar{
+    display:flex; height:34px; border-radius:2px; overflow:hidden;
+    margin:18px 0 14px 0; border:1px solid rgba(244,239,227,0.1);
+  }
+  .ledger-segment{ height:100%; transition:opacity .15s; }
+  .ledger-segment:hover{ opacity:0.8; }
+
+  .legend{ display:flex; flex-wrap:wrap; gap:14px; margin-bottom:28px; }
+  .legend-item{ display:flex; align-items:center; gap:6px; font-size:.78rem; color:var(--text-dim); }
+  .legend-swatch{ width:10px; height:10px; border-radius:2px; }
+
+  .allocation-row{
+    display:grid; grid-template-columns:28px 1fr auto; gap:14px; align-items:start;
+    padding:16px 0; border-top:1px solid rgba(244,239,227,0.08);
+  }
+  .allocation-row:first-of-type{ border-top:none; }
+  .allocation-swatch{ width:14px; height:14px; border-radius:2px; margin-top:4px; }
+  .allocation-sector{ font-family:'Source Serif 4', serif; font-size:1.05rem; margin-bottom:4px; }
+  .allocation-reasoning{ color:var(--text-dim); font-size:.85rem; }
+  .allocation-amount{ font-family:'IBM Plex Mono',monospace; font-size:1rem; color:var(--gold); white-space:nowrap; }
+
+  .audit-line{ font-family:'IBM Plex Mono',monospace; font-size:.85rem; color:var(--text-dim); margin-top:10px; }
+  .audit-line.valid{ color:#7fd196; }
+
+  details.report-details summary{
+    cursor:pointer; color:var(--gold); font-size:.85rem; margin-top:20px; user-select:none;
+  }
+  #report-markdown{
+    white-space:pre-wrap; font-size:.85rem; color:var(--text-dim);
+    margin-top:14px; max-height:480px; overflow-y:auto; padding-right:8px;
+  }
+
+  .history-item{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 0; border-top:1px solid rgba(244,239,227,0.08); font-size:.85rem;
+  }
+  .history-item:first-child{ border-top:none; }
+  .history-item .city-name{ font-family:'Source Serif 4', serif; }
+  .history-item .date{ color:var(--text-dim); font-size:.78rem; }
+  #history-empty{ color:var(--text-dim); font-size:.85rem; }
+
+  footer{ text-align:center; color:var(--text-dim); font-size:.75rem; margin-top:40px; }
+</style>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="eyebrow">AI Council · Sustainable City Planning</div>
+    <h1>SDG Budget Negotiator</h1>
+    <p class="sub">Log in or create an account to run negotiations and save your reports.</p>
+
+    <div class="auth-tabs">
+      <div class="auth-tab active" data-tab="login">Log In</div>
+      <div class="auth-tab" data-tab="register">Register</div>
+    </div>
+
+    <form class="auth-form active" id="login-form">
+      <div class="field">
+        <label for="login-username">Username</label>
+        <input id="login-username" type="text" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" autocomplete="current-password" />
+      </div>
+      <button class="primary" type="submit">Log In</button>
+    </form>
+
+    <form class="auth-form" id="register-form">
+      <div class="field">
+        <label for="register-username">Choose a username</label>
+        <input id="register-username" type="text" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="register-password">Choose a password (6+ characters)</label>
+        <input id="register-password" type="password" autocomplete="new-password" />
+      </div>
+      <button class="primary" type="submit">Create Account</button>
+    </form>
+
+    <div class="error-box" id="auth-error"></div>
+  </div>
+</div>
+
+<div id="app-screen">
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="eyebrow">AI Council · Sustainable City Planning</div>
+      <h1>SDG Budget Negotiator</h1>
+    </div>
+    <div class="who">
+      Logged in as <span class="name" id="who-username"></span>
+      <button class="secondary" id="logout-btn">Log out</button>
+    </div>
+  </header>
+
+  <div class="panel">
+    <h2 style="margin-bottom:18px;">New Negotiation</h2>
+
+    <div class="field">
+      <label for="city">City</label>
+      <input id="city" type="text" placeholder="e.g. Pune" />
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="population">Population</label>
+        <input id="population" type="text" placeholder="e.g. 3.5 lakh" />
+      </div>
+      <div class="field">
+        <label for="budget">Total budget (₹ crore)</label>
+        <input id="budget" type="number" placeholder="e.g. 10" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label>City problems</label>
+      <div id="problems-list"></div>
+      <div class="add-problem-row">
+        <input id="problem-input" type="text" placeholder="e.g. High air pollution" />
+        <button class="secondary" id="add-problem-btn">Add</button>
+      </div>
+    </div>
+
+    <button class="primary" id="negotiate-btn" style="width:auto;">Run the Council</button>
+
+    <div class="status" id="status">
+      <div class="spinner"></div>
+      <span>Five agents are debating your budget…</span>
+    </div>
+    <div class="error-box" id="error-box"></div>
+  </div>
+
+  <div class="panel" id="results">
+    <h2>Final Allocation</h2>
+    <div class="ledger-bar" id="ledger-bar"></div>
+    <div class="legend" id="legend"></div>
+    <div id="allocation-rows"></div>
+    <div class="audit-line" id="audit-line"></div>
+
+    <details class="report-details">
+      <summary>Read the full report</summary>
+      <div id="report-markdown" class="mono"></div>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2>Your Saved Reports</h2>
+    <div id="history-list"></div>
+    <div id="history-empty">Run a negotiation to start saving reports.</div>
+  </div>
+
+  <footer>Multi-Agent SDG Budget Negotiator — powered by Groq</footer>
+</div>
+</div>
+
+<script>
+  const API_BASE = window.location.origin;
+  let token = localStorage.getItem('sdg_token');
+  let currentUsername = localStorage.getItem('sdg_username');
+
+  const SDG_COLOR_HEX = {
+    education: '#c5192d', health: '#4c9f38', climate: '#3f7e44',
+    economy: '#a21942', water: '#26bde2',
+  };
+
+  document.querySelectorAll('.auth-tab').forEach(tab => {
+    tab.onclick = () => {
+      document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(`${tab.dataset.tab}-form`).classList.add('active');
+      document.getElementById('auth-error').classList.remove('active');
+    };
+  });
+
+  function showAuthError(msg){
+    const box = document.getElementById('auth-error');
+    box.textContent = msg;
+    box.classList.add('active');
+  }
+
+  document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('login-username').value.trim();
+    const password = document.getElementById('login-password').value;
+    try{
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if(!res.ok) throw new Error(data.detail || 'Login failed.');
+      setSession(data.token, data.username);
+    }catch(err){ showAuthError(err.message); }
+  });
+
+  document.getElementById('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('register-username').value.trim();
+    const password = document.getElementById('register-password').value;
+    try{
+      const res = await fetch(`${API_BASE}/auth/register`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if(!res.ok) throw new Error(data.detail || 'Registration failed.');
+      setSession(data.token, data.username);
+    }catch(err){ showAuthError(err.message); }
+  });
+
+  function setSession(newToken, username){
+    token = newToken;
+    currentUsername = username;
+    localStorage.setItem('sdg_token', token);
+    localStorage.setItem('sdg_username', username);
+    enterApp();
+  }
+
+  document.getElementById('logout-btn').onclick = async () => {
+    try{
+      await fetch(`${API_BASE}/auth/logout`, {
+        method: 'POST', headers: { 'Authorization': `Bearer ${token}` },
+      });
+    }catch(e){ /* ignore network errors on logout */ }
+    localStorage.removeItem('sdg_token');
+    localStorage.removeItem('sdg_username');
+    token = null; currentUsername = null;
+    document.getElementById('app-screen').classList.remove('active');
+    document.getElementById('auth-screen').style.display = 'flex';
+  };
+
+  function enterApp(){
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app-screen').classList.add('active');
+    document.getElementById('who-username').textContent = currentUsername;
+    loadHistory();
+  }
+
+  if(token && currentUsername){ enterApp(); }
+
+  let problems = [];
+  const problemsListEl = document.getElementById('problems-list');
+  const problemInput = document.getElementById('problem-input');
+
+  function renderProblems(){
+    problemsListEl.innerHTML = '';
+    problems.forEach((p, i) => {
+      const tag = document.createElement('span');
+      tag.className = 'problem-tag';
+      tag.innerHTML = `${p} <button data-i="${i}">✕</button>`;
+      problemsListEl.appendChild(tag);
+    });
+    problemsListEl.querySelectorAll('button').forEach(btn => {
+      btn.onclick = () => { problems.splice(Number(btn.dataset.i), 1); renderProblems(); };
+    });
+  }
+  document.getElementById('add-problem-btn').onclick = () => {
+    const val = problemInput.value.trim();
+    if(val){ problems.push(val); problemInput.value = ''; renderProblems(); }
+  };
+  problemInput.addEventListener('keydown', e => {
+    if(e.key === 'Enter'){ e.preventDefault(); document.getElementById('add-problem-btn').click(); }
+  });
+  renderProblems();
+
+  const negotiateBtn = document.getElementById('negotiate-btn');
+  const statusEl = document.getElementById('status');
+  const errorBox = document.getElementById('error-box');
+  const resultsEl = document.getElementById('results');
+
+  function showError(msg){ errorBox.textContent = msg; errorBox.classList.add('active'); }
+  function clearError(){ errorBox.classList.remove('active'); }
+
+  async function authFetch(url, options = {}){
+    options.headers = { ...(options.headers || {}), 'Authorization': `Bearer ${token}` };
+    const res = await fetch(url, options);
+    if(res.status === 401){
+      localStorage.removeItem('sdg_token'); localStorage.removeItem('sdg_username');
+      document.getElementById('app-screen').classList.remove('active');
+      document.getElementById('auth-screen').style.display = 'flex';
+      throw new Error('Session expired. Please log in again.');
+    }
+    return res;
+  }
+
+  negotiateBtn.onclick = async () => {
+    clearError();
+    const city = document.getElementById('city').value.trim();
+    const population = document.getElementById('population').value.trim();
+    const budget = parseFloat(document.getElementById('budget').value);
+
+    if(!city){ showError('Enter a city name.'); return; }
+    if(!population){ showError('Enter a population.'); return; }
+    if(!budget || budget <= 0){ showError('Enter a valid total budget in crore.'); return; }
+    if(problems.length === 0){ showError('Add at least one city problem.'); return; }
+
+    negotiateBtn.disabled = true;
+    statusEl.classList.add('active');
+    resultsEl.classList.remove('active');
+
+    try{
+      const res = await authFetch(`${API_BASE}/negotiate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ city, population, total_budget_crore: budget, problems }),
+      });
+      const data = await res.json();
+      if(!res.ok) throw new Error(data.detail || `Request failed (${res.status})`);
+      renderResults(data);
+      loadHistory();
+    }catch(err){
+      showError(err.message || 'Something went wrong reaching the server.');
+    }finally{
+      negotiateBtn.disabled = false;
+      statusEl.classList.remove('active');
+    }
+  };
+
+  function sectorKey(sectorName){
+    const s = sectorName.toLowerCase();
+    for(const key of Object.keys(SDG_COLOR_HEX)){ if(s.includes(key)) return key; }
+    return 'economy';
+  }
+
+  function renderResults(data){
+    const allocations = (data.mediator_output && data.mediator_output.allocations) || [];
+    const total = allocations.reduce((sum, a) => sum + (a.amount_crore || 0), 0) || 1;
+
+    const barEl = document.getElementById('ledger-bar');
+    const legendEl = document.getElementById('legend');
+    const rowsEl = document.getElementById('allocation-rows');
+    barEl.innerHTML = ''; legendEl.innerHTML = ''; rowsEl.innerHTML = '';
+
+    allocations.forEach(a => {
+      const color = SDG_COLOR_HEX[sectorKey(a.sector || '')];
+      const pct = ((a.amount_crore || 0) / total * 100).toFixed(1);
+
+      const seg = document.createElement('div');
+      seg.className = 'ledger-segment';
+      seg.style.width = pct + '%'; seg.style.background = color;
+      seg.title = `${a.sector}: ₹${a.amount_crore} crore (${pct}%)`;
+      barEl.appendChild(seg);
+
+      const legendItem = document.createElement('div');
+      legendItem.className = 'legend-item';
+      legendItem.innerHTML = `<span class="legend-swatch" style="background:${color}"></span>${a.sector} — ${pct}%`;
+      legendEl.appendChild(legendItem);
+
+      const row = document.createElement('div');
+      row.className = 'allocation-row';
+      row.innerHTML = `
+        <div class="allocation-swatch" style="background:${color}"></div>
+        <div>
+          <div class="allocation-sector">${a.sector}</div>
+          <div class="allocation-reasoning">${a.reasoning || ''}</div>
+        </div>
+        <div class="allocation-amount">₹${a.amount_crore} Cr</div>
+      `;
+      rowsEl.appendChild(row);
+    });
+
+    const audit = data.budget_audit || {};
+    const auditEl = document.getElementById('audit-line');
+    auditEl.className = 'audit-line' + (audit.is_valid ? ' valid' : '');
+    auditEl.textContent = audit.is_valid
+      ? `✓ Allocations sum to ₹${audit.total_allocated} Cr — matches the target budget exactly.`
+      : `⚠ Allocations sum to ₹${audit.total_allocated} Cr, target was ₹${audit.target_budget} Cr (off by ${audit.difference}).`;
+
+    document.getElementById('report-markdown').textContent = data.report_markdown || 'No report generated.';
+    resultsEl.classList.add('active');
+    resultsEl.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+
+  async function loadHistory(){
+    const listEl = document.getElementById('history-list');
+    const emptyEl = document.getElementById('history-empty');
+    listEl.innerHTML = '';
+    try{
+      const res = await authFetch(`${API_BASE}/reports`);
+      const reports = await res.json();
+      if(!res.ok || reports.length === 0){
+        emptyEl.style.display = 'block';
+        emptyEl.textContent = 'No saved reports yet.';
+        return;
+      }
+      emptyEl.style.display = 'none';
+      reports.forEach(r => {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        const date = new Date(r.created_at).toLocaleString();
+        item.innerHTML = `
+          <div><span class="city-name">${r.city}</span> <span class="date">— ${date}</span></div>
+          <button class="secondary" data-id="${r.id}">View</button>
+        `;
+        item.querySelector('button').onclick = () => loadPastReport(r.id);
+        listEl.appendChild(item);
+      });
+    }catch(e){
+      emptyEl.style.display = 'block';
+      emptyEl.textContent = 'Could not load saved reports.';
+    }
+  }
+
+  async function loadPastReport(id){
+    try{
+      const res = await authFetch(`${API_BASE}/reports/${id}`);
+      const data = await res.json();
+      if(!res.ok) throw new Error(data.detail);
+      renderResults(data.result_json);
+    }catch(e){ showError('Could not load that saved report.'); }
+  }
+</script>
+</body>
+</html>
